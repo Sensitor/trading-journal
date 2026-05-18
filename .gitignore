@@ -1,0 +1,7 @@
+build/
+bin/
+*.o
+*.d
+*.exe
+saves/*.nono
+!saves/.gitkeep

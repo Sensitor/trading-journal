@@ -7,6 +7,10 @@ set(CMAKE_C_STANDARD_REQUIRED ON)
 add_executable(nonogramme
     main.c
     consoleIo.c
+    consoleDisplay.c
+    consoleInput.c
+    consoleCommands.c
+    consoleGridView.c
     services.c
     constraint_cell.c
     constraints.c

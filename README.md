@@ -92,11 +92,20 @@ haut niveau : ouverture, sauvegarde, rechargement, toggle, reset, solveur,
 vérification. Aucun appel à la couche structure depuis le reste du code
 ne passe en dehors de services.
 
-### Couche consoleIo (présentation)
+### Couche console (présentation)
 
-`consoleIo.c` ne contient aucune logique métier : il lit les commandes
-sur `stdin`, appelle les fonctions `services...()` et affiche la grille
-et les messages renvoyés. Il ne dépend que de `services.h` et `nonogram.h`.
+La couche console ne contient aucune logique métier. Elle lit les
+commandes sur `stdin`, appelle les fonctions `services...()` et affiche
+la grille et les messages renvoyés. Elle est répartie en cinq fichiers
+de responsabilités distinctes :
+
+| Fichier              | Rôle                                                       |
+|----------------------|------------------------------------------------------------|
+| `consoleIo.{h,c}`    | Point d'entrée public et boucle/dispatcher                 |
+| `consoleDisplay.{h,c}` | Bannière, menu, légende, messages info/erreur            |
+| `consoleInput.{h,c}` | Lecture de ligne, prompts (coordonnées, chemin, oui/non)   |
+| `consoleCommands.{h,c}` | Handlers (`handleOpen`, `handleToggle`, ...)            |
+| `consoleGridView.{h,c}` | Rendu de la grille avec contraintes en marge            |
 
 ## Solveur automatique (bonus)
 

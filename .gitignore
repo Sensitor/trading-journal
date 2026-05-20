@@ -1,7 +1,8 @@
+cmake-build-*/
 build/
 bin/
 *.o
-*.d
+*.obj
 *.exe
-saves/*.nono
-!saves/.gitkeep
+.idea/
+.vscode/

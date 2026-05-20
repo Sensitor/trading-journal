@@ -1,0 +1,79 @@
+
+@startuml
+
+struct Nonogram {
+  Dimension* dimension
+  Constraints* rows
+  Constraints* columns
+  Grid* grid
+  --
+  + Nonogram* createNonogram(unsigned char width, unsigned char height)
+  + void deleteNonogram(Nonogram* nonogram)
+  + void nonogramAddRowConstraint(Nonogram* nonogram, unsigned char index, unsigned char adjacentBlack)
+  + void nonogramAddColumnConstraint(Nonogram* nonogram, unsigned char index, unsigned char adjacentBlack)
+  + unsigned char nonogramGetWidth(Nonogram* nonogram)
+  + unsigned char nonogramGetHeight(Nonogram* nonogram)
+  + void nonogramToggleXY(Nonogram* nonogram, unsigned char x, unsigned char y)
+  + Pixel nonogramGetXY(Nonogram* nonogram, unsigned char x, unsigned char y)
+  + unsigned char nonogramRowsConstraintsGetSize(Nonogram* nonogram, unsigned char rowIndex)
+  + unsigned char nonogramColumnsConstraintsGetSize(Nonogram* nonogram, unsigned char columnIndex)
+  + unsigned char* nonogramRowsConstraintsToArray(Nonogram* nonogram, unsigned char rowIndex)
+  + unsigned char* nonogramColumnsConstraintsToArray(Nonogram* nonogram, unsigned char columnIndex)
+}
+
+struct Dimension {
+  unsigned char width
+  unsigned char height
+  --
+  - Dimension* createDimension(unsigned char width, unsigned char height)
+  - void deleteDimension(Dimension* dimension)
+}
+
+struct Constraints {
+  ConstraintCell* head
+  --
+  - Constraints* createConstraints()
+  - void deleteConstraints(Constraints* constraints)
+  - void constraintsAddConstraint(Constraints* constraints, char adjacentBlack)
+  - unsigned char constraintsGetSize(Constraints* constraints)
+  - unsigned char* constraintsToArray(Constraints* constraints)
+}
+
+struct ConstraintCell {
+  Constraint constraint
+  ConstraintCell* next
+  --
+  - ConstraintCell* createConstraintCell(char adjacentBlack)
+  - void deleteConstraintCell(ConstraintCell* old)
+}
+
+struct Constraint {
+  unsigned char adjacentBlack
+}
+
+struct Grid {
+  Pixel** pixels
+  --
+  - Grid* createGrid(Dimension* dimension)
+  - void deleteGrid(Grid* grid)
+  - void gridToggleXY(Grid* grid, unsigned char x, unsigned char y)
+  - Pixel gridGetXY(Grid* grid, unsigned char x, unsigned char y)
+}
+
+enum Pixel {
+  BLACK
+  WHITE
+}
+
+Nonogram *--> Dimension
+Nonogram o-> Constraints :2
+Nonogram *--> Grid
+
+Constraints o->ConstraintCell
+
+
+Grid *--> Pixel : width*height
+ConstraintCell o-> ConstraintCell
+ConstraintCell *--> Constraint
+
+@enduml

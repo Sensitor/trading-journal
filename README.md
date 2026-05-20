@@ -1,64 +1,40 @@
 # Nonogramme
 
-Implémentation en langage C d'un logiciel de gestion de grilles de **nonogrammes**
-(picross / paint-by-numbers). Le programme permet de charger une grille depuis
-un fichier texte, de l'afficher dans la console, de la remplir progressivement,
-de sauvegarder/recharger une progression et — en bonus — de la résoudre
-automatiquement.
-
-## Sommaire
-
-- [Compilation](#compilation)
-- [Utilisation](#utilisation)
-- [Format de fichier `.nono`](#format-de-fichier-nono)
-- [Architecture](#architecture)
-- [Conventions de code](#conventions-de-code)
-- [Workflow Git (GitFlow)](#workflow-git-gitflow)
-- [Tests](#tests)
+Implémentation en langage C d'un logiciel de gestion de grilles de
+nonogrammes (picross / paint-by-numbers). Le programme permet de charger
+une grille depuis un fichier texte, de l'afficher dans la console, de la
+remplir progressivement, de sauvegarder/recharger une progression et —
+en bonus — de la résoudre automatiquement.
 
 ## Compilation
 
 ```sh
-make            # construit bin/nonogram
-make test       # construit et exécute les tests unitaires
-make clean
+cmake -S . -B build
+cmake --build build
+./build/nonogramme jad.nono
 ```
 
-Prérequis : un compilateur C11 (gcc ou clang) et GNU make.
+CLion ouvre le projet directement via `CMakeLists.txt`.
 
 ## Utilisation
 
-```sh
-./bin/nonogram examples/jad.nono            # mode interactif
-./bin/nonogram --solve examples/jad.nono    # résolution automatique (bonus)
-./bin/nonogram --version
-```
+Au lancement, le programme affiche une bannière, la légende et le menu.
+Les commandes disponibles :
 
-### Commandes interactives
+| Commande     | Effet                                       |
+|--------------|---------------------------------------------|
+| `o [chemin]` | Ouvrir un fichier `.nono`                   |
+| `t <x> <y>`  | Toggle la case (x = colonne, y = ligne)     |
+| `d`          | Réafficher la grille                        |
+| `c`          | Vérifier si la grille est résolue           |
+| `r`          | Réinitialiser la grille                     |
+| `s [chemin]` | Sauvegarder la progression                  |
+| `l [chemin]` | Recharger une progression                   |
+| `a`          | Solveur automatique (bonus)                 |
+| `h`          | Aide                                        |
+| `q`          | Quitter                                     |
 
-| Commande            | Effet                                          |
-|---------------------|------------------------------------------------|
-| `f <lig> <col>`     | Remplit la case (case noire)                   |
-| `x <lig> <col>`     | Marque la case comme vide (croix)              |
-| `e <lig> <col>`     | Efface la case                                 |
-| `d`                 | Réaffiche la grille                            |
-| `c`                 | Vérifie si la grille est résolue               |
-| `r`                 | Réinitialise la grille (confirmation requise)  |
-| `s`                 | Sauvegarde la progression dans un fichier      |
-| `l`                 | Recharge une progression                       |
-| `a`                 | Lance le solveur automatique (bonus)           |
-| `h`                 | Affiche l'aide                                 |
-| `q`                 | Quitte le programme                            |
-
-Les coordonnées sont en base 1 : `f 3 7` remplit la case ligne 3, colonne 7.
-
-### Légende d'affichage
-
-```
-.  case vide / non décidée
-#  case remplie (noire)
-x  case marquée comme vide (croix)
-```
+Légende d'affichage : `#` = case noire, `.` = case blanche.
 
 ## Format de fichier `.nono`
 
@@ -71,149 +47,84 @@ COLS
 <contraintes colonne 1, séparées par ;>
 ...
 GRID
-<grille solution, 0 = case vide, 1 = case noire>
+<grille : 0 = case blanche, 1 = case noire>
 ```
 
-Une ligne contenant uniquement `0` signifie aucun groupe.
-Les lignes vides et les lignes commençant par `#` sont ignorées.
+Une ligne contenant uniquement `0` signifie aucun groupe. Les lignes
+vides et celles commençant par `#` sont ignorées par le parser.
 
-### Exemple (`examples/jad.nono`)
-
-```
-4 11
-ROWS
-1;1;2
-1;1;1;1;1
-1;1;3;1;1
-2;1;1;2
-COLS
-1
-1
-4
-0
-3
-1;1
-3
-0
-4
-1;1
-2
-GRID
-00100100110
-00101010101
-10101110101
-01101010110
-```
-
-### Format de sauvegarde
-
-Les fichiers de sauvegarde reprennent le format `.nono` et ajoutent une
-section `PROGRESS` qui contient l'état du joueur (`0` vide, `1` rempli,
-`2` croix). Ils sont entièrement auto-portants : ils peuvent être
-rechargés directement comme une grille.
+Exemple : voir `jad.nono`.
 
 ## Architecture
 
-Le projet sépare clairement les responsabilités :
+Le projet est organisé en trois couches strictement séparées :
 
 ```
-include/                en-têtes publics
-  nonogram.h            types et constantes communs
-  grid.h                manipulation de la structure grille
-  file_io.h             chargement / sauvegarde
-  display.h             affichage console
-  input.h               interaction utilisateur
-  solver.h              solveur automatique (bonus)
-  utils.h               utilitaires (logs, chaînes)
-
-src/                    implémentations
-  grid.c                structures de données et contraintes
-  file_io.c             gestion des fichiers .nono / .save
-  display.c             rendu console
-  input.c               lecture et parsing des commandes
-  solver.c              propagation de contraintes + backtracking
-  utils.c               utilitaires
-  main.c                point d'entrée et boucle de jeu
-
-tests/                  tests unitaires
-examples/               grilles d'exemple
-saves/                  destination par défaut des sauvegardes
+main.c
+  └── consoleIo.{c,h}      Interaction utilisateur (lecture + affichage)
+        └── services.{c,h} Logique métier (load/save, toggle, solve)
+              └── nonogram.{c,h} + structure  Entités et contraintes
 ```
 
-### Modules
+### Couche structure (entités)
 
-| Module            | Rôle                                                                |
-|-------------------|---------------------------------------------------------------------|
-| **grid**          | structures `nonogram_t` / `constraint_t`, validation de lignes      |
-| **file_io**       | parsing du format `.nono`, chargement et écriture des sauvegardes   |
-| **display**       | rendu console : grille, contraintes, légende, menu                  |
-| **input**         | lecture stdin, parsing des commandes, saisie de coordonnées         |
-| **solver**        | propagation ligne par ligne + retour sur trace (backtracking)       |
-| **utils**         | logs, allocation sûre, trim                                         |
+| Fichier                          | Contenu                                                      |
+|----------------------------------|--------------------------------------------------------------|
+| `pixel.h`                        | enum `Pixel { BLACK, WHITE }`                                |
+| `constraint.h`                   | struct value-type `Constraint`                               |
+| `constraint_cell.h`              | forward declaration de `ConstraintCell`                      |
+| `constraint_cell_internal.h`     | layout + API privée de `ConstraintCell`                      |
+| `constraint_cell.c`              | implémentation                                               |
+| `constraints.{h,_internal.h,c}`  | linked list de `ConstraintCell`                              |
+| `dimension.{h,_internal.h,c}`    | largeur + hauteur                                            |
+| `grid.{h,_internal.h,c}`         | matrice `Pixel**`                                            |
+| `nonogram.{h,c}`                 | composition (Dimension + Constraints rows/cols + Grid)       |
 
-## Conventions de code
+Les en-têtes `*_internal.h` exposent le layout des structures et les
+fonctions privées uniquement aux modules « amis » (équivalent C de la
+visibilité `package-private`). Le code applicatif n'inclut jamais que
+`nonogram.h` et `pixel.h`.
 
-- **Standard** : C11.
-- **Indentation** : 4 espaces, pas de tabulations.
-- **Nommage** :
-  - Fonctions et variables : `snake_case`.
-  - Types : suffixe `_t` (`nonogram_t`, `cell_state_t`, ...).
-  - Constantes et macros : `UPPER_SNAKE_CASE`.
-  - Fonctions préfixées par leur module (`grid_*`, `file_*`, `display_*`...).
-- **En-têtes** : un seul gardien `#ifndef MODULE_H / #define / #endif`.
-- **Compilation** : code valide avec `-Wall -Wextra -Wpedantic -Wshadow
-  -Wstrict-prototypes -Wmissing-prototypes` sans avertissement.
-- **Mémoire** : chaque allocation possède un `free` symétrique ; aucune
-  fuite (`grid_destroy` libère tout ce que `grid_create` alloue).
+### Couche services (logique métier)
 
-## Workflow Git (GitFlow)
+`services.c` détient le `Nonogram*` courant et expose des opérations de
+haut niveau : ouverture, sauvegarde, rechargement, toggle, reset, solveur,
+vérification. Aucun appel à la couche structure depuis le reste du code
+ne passe en dehors de services.
 
-Le dépôt suit GitFlow :
+### Couche consoleIo (présentation)
 
-- `main` : versions stables uniquement.
-- `develop` : intégration continue des fonctionnalités terminées.
-- `feature/<nom>` : développement d'une nouvelle fonctionnalité,
-  partant de `develop` et fusionnée dans `develop` via PR.
-- `release/<version>` : préparation d'une livraison.
-- `hotfix/<nom>` : correctifs urgents sur `main`.
+`consoleIo.c` ne contient aucune logique métier : il lit les commandes
+sur `stdin`, appelle les fonctions `services...()` et affiche la grille
+et les messages renvoyés. Il ne dépend que de `services.h` et `nonogram.h`.
 
-Règles :
-
-- Un commit, un changement cohérent ; messages descriptifs en anglais
-  (`feat:`, `fix:`, `docs:`, `refactor:`, `test:` ...).
-- Chaque PR doit être relue par un autre membre de l'équipe.
-- Aucune fusion directe dans `develop` ou `main` (utiliser les PR).
-
-## Tests
-
-`make test` compile et exécute la suite de tests située dans
-`tests/test_basic.c`. Elle couvre :
-
-- création / destruction d'une grille,
-- manipulation des contraintes (`constraint_total`, `constraint_min_length`,
-  `constraint_validate_line`),
-- chargement d'un fichier `.nono`,
-- sauvegarde puis rechargement d'une progression,
-- résolution automatique de plusieurs grilles (`jad`, `letter_t`, `plus`).
-
-```
-$ make test
-...
-34/34 tests passed
-```
-
-## Bonus : solveur automatique
+## Solveur automatique (bonus)
 
 Le solveur combine deux techniques :
 
-1. **Propagation ligne par ligne.** Pour chaque ligne / colonne, on
-   énumère tous les placements valides des groupes compatibles avec
-   l'état courant, puis on intersecte : toute case remplie dans
-   *tous* les placements valides peut être marquée remplie, toute
-   case vide dans *tous* les placements peut être marquée vide.
-2. **Backtracking.** Si la propagation seule ne suffit pas, on choisit
-   la première case indéterminée, on essaie d'abord remplie puis vide,
+1. **Propagation ligne par ligne** : pour chaque ligne et chaque colonne,
+   on énumère tous les placements valides des contraintes compatibles
+   avec l'état courant, puis on intersecte. Toute case noire dans *tous*
+   les placements valides peut être marquée noire ; toute case blanche
+   dans *tous* les placements peut être marquée blanche.
+2. **Backtracking** : si la propagation seule ne suffit pas, on choisit
+   la première case indéterminée, on essaie d'abord noire puis blanche,
    on relance la propagation et on remonte en cas de contradiction.
 
-Cette combinaison résout toutes les grilles valides (y compris celles
-admettant plusieurs solutions).
+Cette combinaison résout toutes les grilles valides, y compris celles
+admettant plusieurs solutions.
+
+## Conventions de code
+
+Voir [NAMING_RULES.md](NAMING_RULES.md). En résumé :
+
+- **Fonctions, variables, structs** : `camelCase`, commençant par un
+  verbe pour les fonctions.
+- **Constantes** : `SNAKE_CASE`.
+- **Noms** : tous en anglais, descriptifs, sans préfixe ni suffixe de
+  type.
+
+## Modèle d'entités
+
+Voir [doc/nonogram_entity.puml](doc/nonogram_entity.puml) pour le diagramme
+PlantUML de référence.
